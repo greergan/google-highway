@@ -7,13 +7,13 @@ PROCS := 4
 ARCH := amd64
 
 # --- Forgejo Upload Variables ---
-FORGEJO_URL := https://forgejo.yourdomain.com
-FORGEJO_USER := your_username
-FORGEJO_TOKEN := your_token
-FORGEJO_OWNER := YOUR_OWNER_NAME
-DEBIAN_DISTRO := bookworm
-DEBIAN_COMP := main
-MAINTAINER := Your Name <you@example.com>
+FORGEJO_URL := http://forgejo
+FORGEJO_USER := highway-publisher
+FORGEJO_TOKEN := eaaabfa4bb2726880f462ec70b0d00e284773363
+FORGEJO_OWNER := greergan
+MAINTAINER := Jeff Greer <geergan@gmail.com>
+
+GENERIC_URL := $(FORGEJO_URL)/api/packages/$(FORGEJO_OWNER)/generic/$(PACKAGE_NAME)
 
 .PHONY: all clean clone patch configure build package upload upload-deb upload-rpm
 
@@ -70,18 +70,18 @@ package: build
 	@find $(BUILD_DIR) -maxdepth 1 \( -name "*.deb" -o -name "*.rpm" \) -exec cp {} $(DIST_DIR)/ \;
 
 upload-deb:
-	@echo "==> Uploading .deb to Forgejo..."
+	@echo "==> Uploading .deb to Generic Registry..."
 	@PKG_VER=$$(cd $(SRC_DIR) && git tag | sed 's/^v//' | sort -V | tail -n 1); \
 	curl --user "$(FORGEJO_USER):$(FORGEJO_TOKEN)" \
 		--upload-file $(DIST_DIR)/$(PACKAGE_NAME)-$$PKG_VER-$(ARCH).deb \
-		"$(FORGEJO_URL)/api/packages/$(FORGEJO_OWNER)/debian/pool/$(DEBIAN_DISTRO)/$(DEBIAN_COMP)/upload"
+		"$(GENERIC_URL)/$$PKG_VER/$(PACKAGE_NAME)-$$PKG_VER-$(ARCH).deb"
 
 upload-rpm:
-	@echo "==> Uploading .rpm to Forgejo..."
+	@echo "==> Uploading .rpm to Generic Registry..."
 	@PKG_VER=$$(cd $(SRC_DIR) && git tag | sed 's/^v//' | sort -V | tail -n 1); \
 	curl --user "$(FORGEJO_USER):$(FORGEJO_TOKEN)" \
 		--upload-file $(DIST_DIR)/$(PACKAGE_NAME)-$$PKG_VER-$(ARCH).rpm \
-		"$(FORGEJO_URL)/api/packages/$(FORGEJO_OWNER)/rpm/upload"
+		"$(GENERIC_URL)/$$PKG_VER/$(PACKAGE_NAME)-$$PKG_VER-$(ARCH).rpm"
 
 upload: package upload-deb upload-rpm
 	@echo "==> Upload complete."
